@@ -1,27 +1,21 @@
-# app/core/database.py
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
+from collections.abc import Generator
+from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
+from app.core.config import settings
 
-settings = get_settings()
-
-engine = create_engine(settings.DATABASE_URL, future=True)
+engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True)
 
 SessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False,
     bind=engine,
-    future=True,
 )
 
 Base = declarative_base()
 
-
-def get_db():
-    """
-    Dependency para injeção de sessão de banco no FastAPI.
-    """
+def get_db() -> Generator[Session, None, None]:
     db = SessionLocal()
     try:
         yield db

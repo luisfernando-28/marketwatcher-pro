@@ -26,4 +26,4 @@ EXPOSE 8501
 
 # Ajuste o caminho do arquivo principal do Streamlit se for diferente
 # Ex.: dashboard/main.py ou dashboard/app.py
-CMD ["streamlit", "run", "dashboard/main.py", "--server.port=8501", "--server.address=0.0.0.0"]
+CMD ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0"]

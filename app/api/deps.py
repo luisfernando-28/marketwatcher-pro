@@ -1,4 +1,3 @@
-# app/api/deps.py
 from sqlalchemy.orm import Session
 from fastapi import Depends
 

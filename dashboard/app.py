@@ -1,6 +1,5 @@
 # dashboard/app.py
 import os
-from datetime import datetime
 
 import pandas as pd
 import requests
@@ -41,6 +40,7 @@ def fetch_products(api_url: str) -> pd.DataFrame:
 def fetch_product_history(api_url: str, product_id: int) -> pd.DataFrame:
     """
     Busca histórico de preço de um produto na API e devolve um DataFrame.
+    Aceita tanto 'scraped_at' quanto 'captured_at' e padroniza para 'scraped_at'.
     """
     url = f"{api_url}/products/{product_id}/history"
     resp = requests.get(url, timeout=10)
@@ -52,10 +52,21 @@ def fetch_product_history(api_url: str, product_id: int) -> pd.DataFrame:
         return pd.DataFrame()
 
     df = pd.DataFrame(history)
-    df["scraped_at"] = pd.to_datetime(df["scraped_at"])
-    df = df.sort_values("scraped_at")
-    return df
 
+    # aceita scraped_at OU captured_at
+    if "scraped_at" in df.columns:
+        ts_col = "scraped_at"
+    elif "captured_at" in df.columns:
+        ts_col = "captured_at"
+    else:
+        ts_col = None
+
+    if ts_col:
+        df[ts_col] = pd.to_datetime(df[ts_col])
+        df = df.sort_values(ts_col)
+        df = df.rename(columns={ts_col: "scraped_at"})  # padroniza pro resto do dashboard
+
+    return df
 
 # ------------- LAYOUT PRINCIPAL ------------- #
 
@@ -122,6 +133,16 @@ def main():
     # ----------------- CARREGAR HISTÓRICO ----------------- #
     history_df = fetch_product_history(api_url, selected_product_id)
 
+    # Último preço (para mostrar junto no bloco do produto)
+    if history_df.empty:
+        last_price_text = "— (sem histórico)"
+        last_scraped_text = "—"
+        last_row = None
+    else:
+        last_row = history_df.iloc[-1]
+        last_price_text = f"{last_row['price']} {last_row.get('currency', '')}"
+        last_scraped_text = f"{last_row.get('scraped_at', '—')}"
+
     col_header_left, col_header_right = st.columns([2, 1])
 
     with col_header_left:
@@ -132,6 +153,8 @@ def main():
             **Site:** {selected_product.get('site', '—')}  
             **URL:** [{selected_product['url']}]({selected_product['url']})  
             **Criado em:** {selected_product['created_at']}  
+            **Último preço:** {last_price_text}  
+            **Atualizado em:** {last_scraped_text}  
             """
         )
 
@@ -140,12 +163,11 @@ def main():
         if history_df.empty:
             st.info("Ainda não há histórico de preços para este produto.")
         else:
-            last_row = history_df.iloc[-1]
             st.metric(
                 "Preço atual",
-                f"{last_row['price']} {last_row['currency']}",
+                f"{last_row['price']} {last_row.get('currency', '')}",
             )
-            st.caption(f"Último scraping: {last_row['scraped_at']}")
+            st.caption(f"Último scraping: {last_row.get('scraped_at', '—')}")
 
     st.markdown("---")
 
@@ -153,7 +175,7 @@ def main():
     if history_df.empty:
         st.warning(
             "Nenhum dado de histórico encontrado. "
-            "Rode o worker de scraping para gerar dados."
+            "Aguarde o scraping automático rodar ou execute o endpoint de captura."
         )
         return
 

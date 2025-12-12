@@ -5,6 +5,7 @@ from app.core.config import get_settings
 from app.core.database import Base, engine
 from app.api.v1 import api_router
 from app import models  # noqa: F401  (garante que models sejam importados)
+from app.workers.scheduler import start_scheduler
 
 
 settings = get_settings()

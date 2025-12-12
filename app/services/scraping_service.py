@@ -62,24 +62,25 @@ def parse_books_toscrape_price(html: str) -> tuple[Decimal, str]:
         raise ScrapingError("Elemento de preço não encontrado na página.")
 
     price_text = price_tag.get_text(strip=True)
-    # Exemplo: '£51.77'
-    currency_symbol = price_text[0]
-    number_part = price_text[1:]
 
-    number_part = (
-        number_part.replace("Â", "")
-        .replace(",", "")
-        .strip()
-    )
+    # Normaliza possíveis caracteres estranhos (ex: 'Â£51.77')
+    price_text = price_text.replace("\u00a0", "").replace("Â", "").strip()
+
+    # Extrai símbolo e número
+    currency_symbol = price_text[0]  # £
+    number_part = price_text[1:]     # 51.77
+
+    # Remove qualquer coisa que não seja dígito/ponto/vírgula
+    number_part = "".join(ch for ch in number_part if ch.isdigit() or ch in ".,")
+    number_part = number_part.replace(",", ".").strip()
 
     try:
         price = Decimal(number_part)
     except Exception as e:  # noqa: BLE001
         raise ScrapingError(
-            f"Não foi possível converter '{number_part}' em número: {e}"
+            f"Não foi possível converter '{price_text}' em número (extraído: '{number_part}'): {e}"
         ) from e
 
-    # books.toscrape é GBP (pounds)
     currency = "GBP" if currency_symbol == "£" else "UNKNOWN"
     return price, currency
 

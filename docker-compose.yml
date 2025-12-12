@@ -9,11 +9,11 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data"
+      - postgres_data:/var/lib/postgresql/data
 
   backend:
     build:
-      context: .                     # pasta backend
+      context: .
       dockerfile: docker/backend.Dockerfile
     environment:
       DATABASE_URL: "postgresql+psycopg2://postgres:Luis%402828@db:5432/marketwatcher"
@@ -24,18 +24,19 @@ services:
 
   dashboard:
     build:
-      context: .                     # pasta backend
+      context: .
       dockerfile: docker/dashboard.Dockerfile
     environment:
+      API_URL: "http://backend:8000/api/v1"
       DATABASE_URL: "postgresql+psycopg2://postgres:Luis%402828@db:5432/marketwatcher"
     depends_on:
-      - db
+      - backend
     ports:
       - "8501:8501"
 
   worker:
     build:
-      context: .                     # pasta backend
+      context: .
       dockerfile: docker/worker.Dockerfile
     environment:
       DATABASE_URL: "postgresql+psycopg2://postgres:Luis%402828@db:5432/marketwatcher"

@@ -1,5 +1,9 @@
 from app.core.database import SessionLocal
 from app import models
+from app.core.config import get_settings
+
+settings = get_settings()
+print("DATABASE_URL =", settings.DATABASE_URL)
 
 def main():
     with SessionLocal() as db:
